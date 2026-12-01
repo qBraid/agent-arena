@@ -451,6 +451,7 @@ function ring(u, v, z, col, maxR, life) { if (fx_.length < FXCAP) fx_.push({k: '
 function sparkle(u, v, z, col) { if (fx_.length < FXCAP) fx_.push({k: 'p', u: u + (Math.random() - .5) * .4, v: v + (Math.random() - .5) * .4, z, vz: 14 + Math.random() * 16, life: .8, life0: .8, c: col}); }
 const tierGlow = {};        // event key -> {t, col}: the tier that just changed hands glows for a while
 let ACT = [];               // recent activity (clock seconds) for the momentum meter
+let FOCUS = null;           // the director: who the camera is watching (player, clock seconds)
 
 /* ------------------------------------------------ actions (each character has a queue) ------------------------------------------------ */
 let SPEED = 1, playing = false;
@@ -531,6 +532,7 @@ let EVS = [], cursor = 0, clockNow = 0, t0 = 0, t1 = 1, vt = 0;
 function dispatch(ev, animate) {
   const p = ev.player ? playerOf(ev.player) : null;
   if (p && !p.joined) { p.joined = ev.t; if (animate && ST.players.length > 0 && ev.kind !== 'say') {} }
+  if (animate && p && ['submit', 'round', 'record', 'say', 'act'].includes(ev.kind) && (!FOCUS || FOCUS.p === p || clockNow - FOCUS.t > 4)) FOCUS = {p, t: clockNow};
   switch (ev.kind) {
     case 'season_open': case 'announce': crier('ann', ev.t, ev.text || 'Season opens'); if (animate) banner('', 'TOWN CRIER', ev.text || 'Season opens'); break;
     case 'say': p.says.push({t: ev.t, text: ev.text, tag: ev.tag || ''}); crier('say', ev.t, `${p.name}: “${ev.text}”`); if (animate) bubble(p, ev.text, 5.5); refreshUI(); break;
@@ -757,8 +759,13 @@ function frame(nowMs) {
   if (playing && !live) { vt += dt * SPEED; while (cursor < EVS.length && evT(EVS[cursor]) <= vt) { dispatch(EVS[cursor], true); cursor++; } if (cursor >= EVS.length && allIdle() && !frame.ended) { frame.ended = true; finale(); } updateScrub(); }
   for (const p of ST.players) stepPlayer(p, playing || live ? dt : 0, now);
   // camera
-  if (cam.follow) { const act = ST.players.filter(p => p.cur).map(p => iso(p.u, p.v)); const sel = selected && ST.P[selected];
-    const tgt = sel ? iso(sel.u, sel.v) : act.length ? act.reduce((a, b) => ({x: a.x + b.x / act.length, y: a.y + b.y / act.length}), {x: 0, y: 0}) : {x: 0, y: 0}; cam.tx = tgt.x; cam.ty = tgt.y - 40; cam.tz = sel ? 1.05 : Math.max(cam.tz, .75); }
+  if (cam.follow) { const sel = selected && ST.P[selected]; let tgt = {x: 0, y: 0}, z = .95;
+    if (sel) { tgt = iso(sel.u, sel.v); z = 1.05; }
+    else if (FOCUS && clockNow - FOCUS.t < 9) tgt = iso(FOCUS.p.u, FOCUS.p.v);
+    else { const act = ST.players.filter(p => p.cur);
+      if (act.length) { const a = act[Math.floor(clockNow / 8) % act.length]; tgt = iso(a.u, a.v); }
+      else if (DIS.length) { const d = DIS[Math.floor(clockNow / 10) % DIS.length]; tgt = iso(d.u, d.v); z = .8; } }
+    cam.tx = tgt.x; cam.ty = tgt.y - 40; cam.tz = z; }
   cam.x += (cam.tx - cam.x) * .08; cam.y += (cam.ty - cam.y) * .08; cam.z += (cam.tz - cam.z) * .08;
   // draw
   let glvl = 0; if (ground) { const per = cam.z * DPR / groundScale; while (glvl < groundMips.length - 1 && per < .5 / (1 << glvl)) glvl++; }
@@ -1105,7 +1112,8 @@ function init(S) {
   const go = $('go'); go.style.display = ''; go.onclick = () => { $('splash').classList.add('off'); if (!live) { playing = true; setPlay(); } };
   if (Q.has('autostart')) go.onclick();
   const hsh = decodeURIComponent(location.hash.slice(1)); if (hsh) { $('splash').classList.add('off'); openPage(hsh); }
-  if (R > 22 && DIS.length === 1) setFollow(true);
+  if ((R > 22 && DIS.length === 1) || ST.players.length <= 40) setFollow(true);     // small fields: the camera directs itself
+  if (live) { const nw = Date.now(), pn = performance.now() / 1000; EVS.forEach(e => { const age = (nw - Date.parse(e.t)) / 1000; if (age >= 0 && age < 240 && e.kind === 'submit') ACT.push({t: pn - age, k: 's'}); }); }
   window.__town = {ST, seek, select, openPage, closePage, cam, setFollow, fit, get vt() { return vt; }, set speed(v) { SPEED = v; }, play: () => { playing = true; }, pause: () => { playing = false; }};
 }
 function startSSE(from) { const es = new EventSource(`api/events?from=${from}`); es.onmessage = m => { try { const ev = JSON.parse(m.data); if (!EVS.length) { t0 = Date.parse(ev.t); } EVS.push(ev); t1 = Date.parse(ev.t); dispatch(ev, true); } catch (e) {} }; }
