@@ -29,7 +29,7 @@ TOL = 1e-8
 
 
 def circuit(name: str):
-    """Deterministic circuit from its name: floquet_n<N>_c<cycles> or qaoa_n<N>_p<depth>."""
+    """Deterministic circuit from its name: floquet_n<N>_c<cycles>, qaoa_n<N>_p<depth> or rand_n<N>_d<depth>."""
     kind, n, d = name.split("_")
     n, d = int(n[1:]), int(d[1:])
     rng = random.Random(name)
@@ -55,6 +55,15 @@ def circuit(name: str):
             gam, bet = 0.4 + 0.3 * layer / d, 0.7 - 0.4 * layer / d
             for a, b in edges: g("rzz", a, b, theta=gam * rng.uniform(0.9, 1.1))
             for q in range(n): g("rx", q, theta=bet)
+    elif kind == "rand":                    # disordered kicked Ising on a random graph (neither a ring nor regular)
+        edges = set()
+        while len(edges) < int(1.4 * n):
+            a, b = rng.sample(range(n), 2); edges.add((min(a, b), max(a, b)))
+        edges = sorted(edges)
+        for _ in range(d):
+            for q in range(n): g("rx", q, theta=rng.uniform(0.3, 1.2))
+            for a, b in edges: g("rzz", a, b, theta=rng.uniform(-1.4, 1.4))
+            for q in range(n): g("rz", q, theta=rng.uniform(-1.0, 1.0))
     else:
         raise ValueError(name)
     return n, gates, nominal, edges

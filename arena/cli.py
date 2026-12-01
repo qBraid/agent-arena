@@ -141,6 +141,52 @@ def cmd_say(a):
     print(f"[{a.player}] {text}")
 
 
+def cmd_status(a):
+    """Showtime: what you are doing right now (think, code, test, profile, debug, rest). Shown on your character."""
+    from . import events as EV
+    from .show import PHASES
+    if a.phase not in PHASES:
+        raise SystemExit(f"phase must be one of {PHASES}")
+    cfg = load_config(a.config)
+    EV.emit(cfg, "status", player=a.player, phase=a.phase, text=" ".join(a.text)[:140])
+    print(f"[{a.player}] {a.phase}")
+
+
+def cmd_show(a):
+    """Showtime: a show action for the crowd. emote <dance|flex|wave|cry|shock|bow>, taunt <rival> <text>,
+    call <event> <goal> --within <min> [text], hype <text>. Rate-limited (one per 20 s); earns FANS, never points."""
+    from . import events as EV
+    from .show import EMOTES
+    cfg = load_config(a.config)
+    w = a.args
+    if a.act == "emote":
+        if not w or w[0] not in EMOTES:
+            raise SystemExit(f"emote must be one of {EMOTES}")
+        f = {"emote": w[0]}
+    elif a.act == "taunt":
+        if not w:
+            raise SystemExit("taunt <rival> [text]")
+        f = {"target": w[0], "event": a.event, "text": " ".join(w[1:])[:140]}
+    elif a.act == "call":
+        if len(w) < 2 or a.within is None:
+            raise SystemExit("call <event> <goal> --within <minutes> [text]")
+        f = {"event": w[0], "goal": float(w[1]), "within_min": a.within, "text": " ".join(w[2:])[:140]}
+    else:
+        f = {"text": " ".join(w)[:140]}
+    EV.emit(cfg, "show", player=a.player, act=a.act, **{k: v for k, v in f.items() if v not in (None, "")})
+    print(f"[{a.player}] show {a.act}")
+
+
+def cmd_clock(a):
+    """Coordinator: set the session's end time (the broadcast counts down to it)."""
+    import datetime as dt
+    from . import events as EV
+    cfg = load_config(a.config)
+    ends = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=a.minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    EV.emit(cfg, "clock", ends=ends, text=" ".join(a.text)[:140])
+    print(f"clock: ends {ends}")
+
+
 def cmd_act(a):
     """A domain action a player reports by hand (unverified: earns points only under rules with trust = "player").
     Verified actions come from the problem itself: Result.detail["acts"] = [{"name": ..., "value": ...}]."""
@@ -196,7 +242,7 @@ def cmd_live(a):
         print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB): a self-contained replay. Show it: qbraid-canvas {out} --id arena-match")
         return
     from .live.server import serve
-    serve(cfg, port=a.port, replay=a.replay, speed=a.speed, view=a.view)
+    serve(cfg, port=a.port, replay=a.replay, speed=a.speed, view=a.view, cheers=not a.no_cheers)
 
 
 def cmd_replay(a):
@@ -237,6 +283,14 @@ def main(argv=None):
     s = sub.add_parser("act", help="player: report a domain action by hand (unverified)")
     s.add_argument("--player", required=True); s.add_argument("--event"); s.add_argument("--name", required=True)
     s.add_argument("--value", type=float); s.set_defaults(f=cmd_act)
+    s = sub.add_parser("status", help="player (Showtime): what you are doing now: think, code, test, profile, debug, rest")
+    s.add_argument("--player", required=True); s.add_argument("phase"); s.add_argument("text", nargs="*"); s.set_defaults(f=cmd_status)
+    s = sub.add_parser("show", help="player (Showtime): emote / taunt / call / hype for the crowd; earns fans, never points")
+    s.add_argument("--player", required=True); s.add_argument("act", choices=["emote", "taunt", "call", "hype"])
+    s.add_argument("args", nargs="*"); s.add_argument("--event"); s.add_argument("--within", type=float, help="call: minutes")
+    s.set_defaults(f=cmd_show)
+    s = sub.add_parser("clock", help="coordinator (Showtime): the session ends in N minutes (the broadcast counts down)")
+    s.add_argument("--minutes", type=float, required=True); s.add_argument("text", nargs="*"); s.set_defaults(f=cmd_clock)
     s = sub.add_parser("game", help="the rulebook (goal, actions -> verbs -> points) and the points race")
     s.add_argument("--json", action="store_true"); s.add_argument("--top", type=int, default=20); s.set_defaults(f=cmd_game)
     s = sub.add_parser("sim", help="invent a SIMULATED season (players, districts, hardware) to preview a game at scale")
@@ -251,7 +305,8 @@ def main(argv=None):
     s.add_argument("--view", choices=["town", "stadium"], default="town", help="town: 2D map with profiles (default); stadium: 3D race (on hold)")
     s.add_argument("--port", type=int, default=8765); s.add_argument("--replay", action="store_true", help="replay events.jsonl from the start")
     s.add_argument("--speed", type=float, default=60.0, help="replay speed-up")
-    s.add_argument("--export", metavar="HTML", help="write a self-contained replay file instead of serving"); s.set_defaults(f=cmd_live)
+    s.add_argument("--export", metavar="HTML", help="write a self-contained replay file instead of serving")
+    s.add_argument("--no-cheers", action="store_true", help="do not accept viewer cheers (POST /api/cheer)"); s.set_defaults(f=cmd_live)
     s = sub.add_parser("replay", help="build the race-replay HTML from the records")
     s.add_argument("--out", default="arena_replay.html"); s.add_argument("--title"); s.set_defaults(f=cmd_replay)
     a = ap.parse_args(argv)

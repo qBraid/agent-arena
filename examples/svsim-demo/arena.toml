@@ -11,19 +11,19 @@ entries     = "entries"
 
 [scoring]
 metric       = "ratio"                # textbook simulator's ms / yours: 2.0 = twice as fast as the bar
-rounds       = 3
+rounds       = 2
 warmup       = 1
 aggregate    = "median"
-season_score = ["F8", "F10", "F12", "Q8", "Q10", "Q12"]
+season_score = ["F8", "F10", "F12", "Q8", "Q10", "Q12", "R8", "R10", "R12"]
 
 [close]
-require     = ["F8", "F10", "F12", "Q8", "Q10", "Q12"]
+require     = ["F8", "F10", "F12", "Q8", "Q10", "Q12", "R8", "R10", "R12"]
 stall_pct   = 3.0
 stall_hours = 48
 hidden      = []
 
 [budget]
-max_attempts_per_player_per_hour = 60
+max_attempts_per_player_per_hour = 120
 max_concurrent_per_player        = 1
 
 [game]
@@ -37,6 +37,11 @@ name = "Floquet circuits"
 [[districts]]
 key  = "qaoa"
 name = "QAOA circuits"
+
+[[districts]]
+key  = "random"
+name = "Random-graph circuits"
+
 [[events]]
 key       = "F8"
 name      = "Kicked-Ising floquet, 8 cycles, 8 qubits"
@@ -91,6 +96,33 @@ bar       = "textbook numpy simulator (tensordot per gate)"
 district  = "qaoa"
 hardware  = "12 qubits"
 
+[[events]]
+key       = "R8"
+name      = "Disordered kicked Ising, random graph, depth 6, 8 qubits"
+instances = ["rand_n8_d6"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "random"
+hardware  = "8 qubits"
+
+[[events]]
+key       = "R10"
+name      = "Disordered kicked Ising, random graph, depth 6, 10 qubits"
+instances = ["rand_n10_d6"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "random"
+hardware  = "10 qubits"
+
+[[events]]
+key       = "R12"
+name      = "Disordered kicked Ising, random graph, depth 6, 12 qubits"
+instances = ["rand_n12_d6"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "random"
+hardware  = "12 qubits"
+
 [[players]]
 name = "nova"
 tool = "scripted bot · methodical"
@@ -111,3 +143,22 @@ name = "ember"
 tool = "scripted bot · QAOA specialist"
 district = "qaoa"
 
+[[players]]
+name = "juniper"
+tool = "scripted bot · random-graph scout"
+district = "random"
+
+[[players]]
+name = "rook"
+tool = "scripted bot · trash talker"
+district = "random"
+
+[[players]]
+name = "zephyr"
+tool = "scripted bot · risk taker"
+district = "floquet"
+
+[[players]]
+name = "moss"
+tool = "scripted bot · slow and steady"
+district = "random"

@@ -7,7 +7,8 @@ Endpoints: /            the view: town.html (2D Agent Town) or, with --view stad
            /stadium     the 3D stadium, whichever view is the default
            /api/state   config summary, per-event field scenes, every event so far
            /api/events  Server-Sent Events: new lines of events.jsonl as they are appended
-Read-only: the server never writes to the arena and never runs entry code.
+           POST /api/cheer {"player": name}   a viewer cheers a player (appends a `cheer` event; 1 per 2 s per viewer)
+The server never runs entry code; the only thing it writes is viewer cheers (disable with --no-cheers).
 """
 from __future__ import annotations
 import http.server, json, os, socketserver, threading, time, urllib.parse
@@ -15,6 +16,7 @@ from .. import events as EV
 from ..core import standings
 from ..problem import load_problem
 from .. import game as GM
+from .. import show as SH
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -27,7 +29,7 @@ def state(cfg: dict) -> dict:
             scenes[ev["key"]] = pr.scene(ev)
         except Exception as e:                      # a broken scene must not break the broadcast
             scenes[ev["key"]] = {"type": "skyline", "error": str(e)}
-    history, game_standings = GM.annotate(cfg, EV.read(cfg))
+    history, game_standings, show_standings = SH.annotate(cfg, EV.read(cfg))
     return {"mode": "live", "arena": cfg["arena"]["name"], "season": cfg["arena"].get("season", 1),
             "title": cfg["arena"].get("description", ""), "simulated": bool(cfg["arena"].get("simulated")),
             "players": [{"name": p["name"], "tool": p.get("tool", ""), "model": p.get("model", ""),
@@ -37,11 +39,13 @@ def state(cfg: dict) -> dict:
             "districts": cfg.get("districts", []),
             "season_score": cfg["scoring"].get("season_score", []), "hidden": cfg["close"].get("hidden", []),
             "scenes": scenes, "history": history, "standings": standings(cfg),
-            "game": GM.describe(GM.rulebook(cfg)), "game_standings": game_standings}
+            "game": GM.describe(GM.rulebook(cfg)), "game_standings": game_standings,
+            "show_standings": show_standings, "cheers": True}
 
 
-def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0, view: str = "town"):
+def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0, view: str = "town", cheers: bool = True):
     epath = EV.path(cfg)
+    last_cheer = {}                                  # viewer -> last cheer time (2 s rate limit per viewer)
 
     class H(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -65,7 +69,7 @@ def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0
                 self.send_response(200); self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Connection", "keep-alive"); self.end_headers()
                 n, last_ping = 0, time.time()
-                gm, fed = GM.Game(cfg), 0              # annotate new lines with their game actions, same engine as /api/state
+                gm, sh, fed = GM.Game(cfg), SH.Show(cfg), 0   # annotate new lines: game actions + Showtime moments
                 try:
                     while True:
                         lines = open(epath).read().splitlines() if os.path.exists(epath) else []
@@ -77,8 +81,12 @@ def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0
                             except json.JSONDecodeError:
                                 continue
                             acts = gm.feed(ev)
+                            mo = sh.feed(ev, acts, gm.points if acts else None)
                             if i >= start:
-                                out = json.dumps(dict(ev, game=acts) if acts else ev, separators=(",", ":"))
+                                x = dict(ev)
+                                if acts: x["game"] = acts
+                                if mo: x["show"] = mo
+                                out = json.dumps(x, separators=(",", ":"))
                                 self.wfile.write(f"id: {i}\ndata: {out}\n\n".encode())
                         fed = len(lines)
                         n = max(n, len(lines)); start = max(start, n)
@@ -92,6 +100,26 @@ def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0
             if u.path in ("/stadium", "/stadium/"):
                 self.path = "/index.html"
             return super().do_GET()
+
+        def do_POST(self):
+            u = urllib.parse.urlparse(self.path)
+            if not u.path.rstrip("/").endswith("/api/cheer") or not cheers:
+                self.send_response(404); self.end_headers(); return
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(n, 2048)) or b"{}")
+            except Exception:
+                body = {}
+            who = str(body.get("player", ""))[:64]
+            names = {p["name"] for p in cfg["players"]}
+            client = self.client_address[0] + "|" + str(self.headers.get("X-Forwarded-For", ""))
+            now = time.time(); ok = who in names and now - last_cheer.get(client, 0) >= 2.0
+            if ok:
+                last_cheer[client] = now
+                EV.emit(cfg, "cheer", player=who, by="viewer")
+            b = json.dumps({"ok": ok}).encode()
+            self.send_response(200 if ok else 429); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
 
     class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
         daemon_threads = True

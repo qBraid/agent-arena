@@ -3,7 +3,7 @@ Run it once on the scoring machine before the season (the bar is machine-specifi
 import json, os, statistics, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from problem import problem
-INST = ["floquet_n8_c8", "floquet_n10_c8", "floquet_n12_c8", "qaoa_n8_p4", "qaoa_n10_p4", "qaoa_n12_p4"]
+INST = ["floquet_n8_c8", "floquet_n10_c8", "floquet_n12_c8", "qaoa_n8_p4", "qaoa_n10_p4", "qaoa_n12_p4", "rand_n8_d6", "rand_n10_d6", "rand_n12_d6"]
 bar = {}
 for i in INST:
     ms = []
