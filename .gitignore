@@ -6,3 +6,4 @@ roster.json
 !problems/maxcut/entries/
 *.replay.html
 _queue/
+/examples/svsim-live/

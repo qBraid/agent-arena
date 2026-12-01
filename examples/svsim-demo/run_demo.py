@@ -140,8 +140,9 @@ def main():
     ap.add_argument("--minutes", type=float, default=12, help="length of the session (the broadcast counts down)")
     ap.add_argument("--speed", type=float, default=1.0, help="bots think faster (the clock is real time)")
     ap.add_argument("--bots", type=int, default=8)
+    ap.add_argument("--config", default=os.path.join(HERE, "arena.toml"), help="another arena dir (e.g. a mixed agents+bots session)")
     a = ap.parse_args()
-    cfg = load_config(os.path.join(HERE, "arena.toml"))
+    cfg = load_config(a.config)
     if a.fresh:
         for d in ("records", "entries", "_queue"):
             shutil.rmtree(os.path.join(cfg["_root"], d), ignore_errors=True)
@@ -151,16 +152,20 @@ def main():
     qdir = os.path.join(cfg["_root"], "_queue")
     ref = Referee(cfg, LocalTransport(qdir, "referee"), roster={})
     threading.Thread(target=ref.loop, kwargs={"timeout_s": 7200}, daemon=True).start()
+    roster = [p["name"] for p in cfg["players"]]
+    names = [n for n in BOTS if n in roster][:a.bots]
+    humans = [n for n in roster if n not in BOTS]
     clock = Clock(a.minutes)
     ends = dtm.datetime.fromtimestamp(clock.end, dtm.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     EV.emit(cfg, "clock", ends=ends, text=f"{a.minutes:g}-minute session")
-    EV.emit(cfg, "announce", text=f"Lights out! {a.bots} simulators, three islands, nine circuits from 8 to 12 qubits, "
+    EV.emit(cfg, "announce", text=f"Lights out! {len(names) + len(humans)} simulators, three islands, nine circuits from 8 to 12 qubits, "
             f"{a.minutes:g} minutes on the clock. Every answer is checked to 1e-8.")
-    names = list(BOTS)[:a.bots]
     ths = [threading.Thread(target=bot, args=(cfg, qdir, n, BOTS[n], clock, a.speed, random.Random(sum(map(ord, n)) + 7)))
            for n in names]
     for th in ths: th.start()
     for th in ths: th.join()
+    while clock.left() > 0:                                  # agents keep playing to the end of the clock
+        time.sleep(1)
     time.sleep(4)
     st = standings(cfg)
     EV.emit(cfg, "announce", text="Full time! " + " · ".join(f"{k}: {v['player']} {v['score']:.2f}×" for k, v in st["leaders"].items()))

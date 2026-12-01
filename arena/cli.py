@@ -67,6 +67,9 @@ def cmd_submit(a):
         t.compute = a.compute                      # referee on another machine (an SSH alias from `qbraid compute`)
     out = t.send(ref, payload, TYPE_SUBMIT)
     print(json.dumps({"submitted": payload, "fingerprint_files": n, "send": out}, indent=1))
+    if getattr(a, "wait", None):
+        m = t.wait(TYPE_STATUS, timeout_s=a.wait)
+        print(json.dumps({"verdict": json.loads(m["text"]) if m else None}, indent=1))
 
 
 def cmd_referee(a):
@@ -166,13 +169,13 @@ def cmd_show(a):
     elif a.act == "taunt":
         if not w:
             raise SystemExit("taunt <rival> [text]")
-        f = {"target": w[0], "event": a.event, "text": " ".join(w[1:])[:140]}
+        f = {"target": w[0], "event": a.event, "text": (a.text or " ".join(w[1:]))[:140]}
     elif a.act == "call":
         if len(w) < 2 or a.within is None:
             raise SystemExit("call <event> <goal> --within <minutes> [text]")
-        f = {"event": w[0], "goal": float(w[1]), "within_min": a.within, "text": " ".join(w[2:])[:140]}
+        f = {"event": w[0], "goal": float(w[1]), "within_min": a.within, "text": (a.text or " ".join(w[2:]))[:140]}
     else:
-        f = {"text": " ".join(w)[:140]}
+        f = {"text": (a.text or " ".join(w))[:140]}
     EV.emit(cfg, "show", player=a.player, act=a.act, **{k: v for k, v in f.items() if v not in (None, "")})
     print(f"[{a.player}] show {a.act}")
 
@@ -266,7 +269,8 @@ def main(argv=None):
     s = sub.add_parser("submit", help="player: send a frozen entry folder to the referee")
     s.add_argument("--event", required=True); s.add_argument("--entry", required=True); s.add_argument("--player")
     s.add_argument("--referee"); s.add_argument("--compute", help="SSH alias of the referee's machine")
-    s.add_argument("--dry-run", action="store_true"); s.set_defaults(f=cmd_submit)
+    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--wait", type=float, metavar="SECONDS", help="wait for the referee's verdict and print it"); s.set_defaults(f=cmd_submit)
     s = sub.add_parser("referee", help="run the scoring loop on this machine")
     s.add_argument("--once", action="store_true"); s.add_argument("--timeout", type=float, default=600)
     s.add_argument("--me"); s.set_defaults(f=cmd_referee)
@@ -288,6 +292,7 @@ def main(argv=None):
     s = sub.add_parser("show", help="player (Showtime): emote / taunt / call / hype for the crowd; earns fans, never points")
     s.add_argument("--player", required=True); s.add_argument("act", choices=["emote", "taunt", "call", "hype"])
     s.add_argument("args", nargs="*"); s.add_argument("--event"); s.add_argument("--within", type=float, help="call: minutes")
+    s.add_argument("--text", default="", help="taunt / call / hype: the line the crowd sees")
     s.set_defaults(f=cmd_show)
     s = sub.add_parser("clock", help="coordinator (Showtime): the session ends in N minutes (the broadcast counts down)")
     s.add_argument("--minutes", type=float, required=True); s.add_argument("text", nargs="*"); s.set_defaults(f=cmd_clock)
