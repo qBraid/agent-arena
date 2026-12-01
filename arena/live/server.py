@@ -21,6 +21,16 @@ from .. import show as SH
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def raid_config(cfg: dict) -> dict:
+    """Boss Raid settings from arena.toml [raid] (pre-registered): the goal ratio that empties the boss's health bar,
+    and optional boss names per district. Health per event = remaining log-distance from max(1, record) to the goal."""
+    r = dict(cfg.get("raid", {}))
+    r.setdefault("goal", 10.0)
+    r.setdefault("bosses", {})
+    r["preregistered"] = "raid" in cfg
+    return r
+
+
 def state(cfg: dict) -> dict:
     pr = load_problem(os.path.join(cfg["_root"], cfg["arena"]["problem"]))
     scenes = {}
@@ -40,7 +50,7 @@ def state(cfg: dict) -> dict:
             "season_score": cfg["scoring"].get("season_score", []), "hidden": cfg["close"].get("hidden", []),
             "scenes": scenes, "history": history, "standings": standings(cfg),
             "game": GM.describe(GM.rulebook(cfg)), "game_standings": game_standings,
-            "show_standings": show_standings, "cheers": True}
+            "show_standings": show_standings, "cheers": True, "raid": raid_config(cfg)}
 
 
 def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0, view: str = "town", cheers: bool = True):
@@ -95,7 +105,11 @@ def serve(cfg: dict, port: int = 8765, replay: bool = False, speed: float = 60.0
                         self.wfile.flush(); time.sleep(0.4)
                 except (BrokenPipeError, ConnectionResetError):
                     return
-            if u.path in ("/", "/index.html") and view == "town":
+            if u.path in ("/", "/index.html") and view in ("town", "raid"):
+                self.path = f"/{view}.html" + (("?" + u.query) if u.query else "")
+            if u.path in ("/raid", "/raid/"):
+                self.path = "/raid.html" + (("?" + u.query) if u.query else "")
+            if u.path in ("/town", "/town/"):
                 self.path = "/town.html" + (("?" + u.query) if u.query else "")
             if u.path in ("/stadium", "/stadium/"):
                 self.path = "/index.html"

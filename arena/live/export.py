@@ -56,9 +56,9 @@ def _collect(entry_src: str) -> dict:
     return mods
 
 
-def export_town(state: dict, out_path: str) -> str:
-    """The 2D Agent Town is one file already: embed the state and write it."""
-    html = open(os.path.join(HERE, "town.html")).read()
+def export_town(state: dict, out_path: str, page: str = "town.html") -> str:
+    """The 2D views (Agent Town, Boss Raid) are one file each already: embed the state and write it."""
+    html = open(os.path.join(HERE, page)).read()
     enc = json.dumps(dict(state, mode="replay")).replace("<", "\\u003c")
     marker = "window.ARENA_EMBED = null;/*__EMBED__*/"
     assert marker in html
@@ -87,3 +87,7 @@ def export(state: dict, out_path: str) -> str:
     html = html.replace('<script type="module" src="./app.js"></script>', boot)
     open(out_path, "w").write(html)
     return os.path.abspath(out_path)
+
+
+def export_raid(state: dict, out_path: str) -> str:
+    return export_town(state, out_path, page="raid.html")

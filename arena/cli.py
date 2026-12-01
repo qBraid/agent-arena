@@ -241,7 +241,8 @@ def cmd_live(a):
     if a.export:
         from .live.server import state
         from .live.export import export, export_town
-        out = (export_town if a.view == "town" else export)(state(cfg), a.export)
+        from .live.export import export_raid
+        out = {"town": export_town, "raid": export_raid}.get(a.view, export)(state(cfg), a.export)
         print(f"wrote {out} ({os.path.getsize(out) / 1e6:.1f} MB): a self-contained replay. Show it: qbraid-canvas {out} --id arena-match")
         return
     from .live.server import serve
@@ -307,7 +308,8 @@ def main(argv=None):
     s.add_argument("--minutes", type=float, default=20, help="with --stream: how long the whole season takes"); s.set_defaults(f=cmd_sim)
     s = sub.add_parser("announce", help="coordinator: a line for the broadcast"); s.add_argument("text", nargs="+"); s.set_defaults(f=cmd_announce)
     s = sub.add_parser("live", help="serve the live match view, 2D Agent Town by default (point qbraid-canvas --port at it)")
-    s.add_argument("--view", choices=["town", "stadium"], default="town", help="town: 2D map with profiles (default); stadium: 3D race (on hold)")
+    s.add_argument("--view", choices=["town", "raid", "stadium"], default="town",
+                   help="town: 2D map with profiles (default); raid: Boss Raid, the problem as a monster; stadium: 3D race (on hold)")
     s.add_argument("--port", type=int, default=8765); s.add_argument("--replay", action="store_true", help="replay events.jsonl from the start")
     s.add_argument("--speed", type=float, default=60.0, help="replay speed-up")
     s.add_argument("--export", metavar="HTML", help="write a self-contained replay file instead of serving")
