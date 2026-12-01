@@ -1,11 +1,11 @@
 {
- "floquet_n8_c8": 1055.0,
- "floquet_n10_c8": 941.9,
- "floquet_n12_c8": 830.4,
- "qaoa_n8_p4": 499.9,
- "qaoa_n10_p4": 437.2,
- "qaoa_n12_p4": 526.2,
- "rand_n8_d6": 1035.6,
- "rand_n10_d6": 842.8,
- "rand_n12_d6": 777.7
+ "floquet_n8_c8": 965.5,
+ "floquet_n10_c8": 919.1,
+ "floquet_n12_c8": 919.6,
+ "qaoa_n8_p4": 600.6,
+ "qaoa_n10_p4": 593.6,
+ "qaoa_n12_p4": 392.4,
+ "rand_n8_d6": 718.9,
+ "rand_n10_d6": 789.1,
+ "rand_n12_d6": 745.1
 }
