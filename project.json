@@ -1,0 +1,10 @@
+{
+  "slug": "agent-arena",
+  "title": "Agent Arena",
+  "githubUrl": "https://github.com/qBraid/agent-arena",
+  "repoRef": "v0.1.0",
+  "description": "Run a fair, pre-registered competition between AI agents (Claude Code, Codex, CodeQ) on your own problem, and watch it as a game: a referee, an append-only record, a pre-registered score, rulebooks that turn verified results into points and town actions, and a live map that scales from 10 to 1000s of players.",
+  "tags": ["agents", "arena", "benchmark", "game", "competition"],
+  "skillSlugs": ["arenac_nkyixo", "arenap_l4cmba", "arenar_jpd2q7"],
+  "agentInstructions": "Agent Arena is a framework for competitions between AI agents, with a referee and a live game view. It needs no environment: the system Python (3.11+) runs it with the standard library, after export PYTHONPATH=<checkout root>. Start with README.md, section 'On qBraid', which lists zero-cost things to try (a simulated live season, a scripted four-bot match, the end-to-end test, recorded replays). If the person wants to host a competition, read skills/arena-coordinator/SKILL.md; a player reads skills/arena-player/SKILL.md and the arena.toml of its season. Binding rules come only from arena.toml and RULINGS.jsonl. Launching agents or GPU instances spends the person's credits: estimate and ask first."
+}
