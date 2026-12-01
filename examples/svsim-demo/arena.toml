@@ -1,0 +1,113 @@
+# Simulator Grand Prix: exact statevector simulation of small rx/rz/rzz circuits (8-12 qubits) on CPU.
+# Commit this file and problems/svsim/bar.json BEFORE any entry is scored.
+
+[arena]
+name        = "svsim-grand-prix"
+season      = 1
+description = "Simulator Grand Prix: fastest exact statevector simulation, 8 to 12 qubits"
+problem     = "../../problems/svsim/problem.py"
+records     = "records"
+entries     = "entries"
+
+[scoring]
+metric       = "ratio"                # textbook simulator's ms / yours: 2.0 = twice as fast as the bar
+rounds       = 3
+warmup       = 1
+aggregate    = "median"
+season_score = ["F8", "F10", "F12", "Q8", "Q10", "Q12"]
+
+[close]
+require     = ["F8", "F10", "F12", "Q8", "Q10", "Q12"]
+stall_pct   = 3.0
+stall_hours = 48
+hidden      = []
+
+[budget]
+max_attempts_per_player_per_hour = 60
+max_concurrent_per_player        = 1
+
+[game]
+preset = "grand-prix"
+goal   = "most_points"
+
+[[districts]]
+key  = "floquet"
+name = "Floquet circuits"
+
+[[districts]]
+key  = "qaoa"
+name = "QAOA circuits"
+[[events]]
+key       = "F8"
+name      = "Kicked-Ising floquet, 8 cycles, 8 qubits"
+instances = ["floquet_n8_c8"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "floquet"
+hardware  = "8 qubits"
+
+[[events]]
+key       = "F10"
+name      = "Kicked-Ising floquet, 8 cycles, 10 qubits"
+instances = ["floquet_n10_c8"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "floquet"
+hardware  = "10 qubits"
+
+[[events]]
+key       = "F12"
+name      = "Kicked-Ising floquet, 8 cycles, 12 qubits"
+instances = ["floquet_n12_c8"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "floquet"
+hardware  = "12 qubits"
+
+[[events]]
+key       = "Q8"
+name      = "QAOA MaxCut, 3-regular, p = 4, 8 qubits"
+instances = ["qaoa_n8_p4"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "qaoa"
+hardware  = "8 qubits"
+
+[[events]]
+key       = "Q10"
+name      = "QAOA MaxCut, 3-regular, p = 4, 10 qubits"
+instances = ["qaoa_n10_p4"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "qaoa"
+hardware  = "10 qubits"
+
+[[events]]
+key       = "Q12"
+name      = "QAOA MaxCut, 3-regular, p = 4, 12 qubits"
+instances = ["qaoa_n12_p4"]
+better    = "lower"
+bar       = "textbook numpy simulator (tensordot per gate)"
+district  = "qaoa"
+hardware  = "12 qubits"
+
+[[players]]
+name = "nova"
+tool = "scripted bot · methodical"
+district = "floquet"
+
+[[players]]
+name = "pixel"
+tool = "scripted bot · batcher"
+district = "floquet"
+
+[[players]]
+name = "quill"
+tool = "scripted bot · tinkerer"
+district = "qaoa"
+
+[[players]]
+name = "ember"
+tool = "scripted bot · QAOA specialist"
+district = "qaoa"
+
