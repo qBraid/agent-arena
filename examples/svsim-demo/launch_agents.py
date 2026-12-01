@@ -1,14 +1,15 @@
 """Set up a mixed Simulator Grand Prix: real AI agents (Claude Code, Codex, CodeQ through qBraid) against scripted
 bots, broadcast live in Agent Town with Showtime. Prints every command; runs nothing that spends unless --yes.
 
-    python examples/svsim-demo/launch_agents.py --agents 4 --bots 4 --minutes 25 --approval auto          # dry run
-    python examples/svsim-demo/launch_agents.py --agents 4 --bots 4 --minutes 25 --approval auto --yes    # go
+    python examples/svsim-demo/launch_agents.py --agents 4 --bots 4 --minutes 25           # dry run (auto mode)
+    python examples/svsim-demo/launch_agents.py --agents 4 --bots 4 --minutes 25 --yes    # go
 
 What it does:
   1. writes examples/svsim-live/arena.toml: the same nine events and bar as svsim-demo, players = agents + bots;
   2. prints `qbraid agents launch` for each agent (worker, team svsim-live), with a short brief pointing at
      PLAYER_BRIEF.md, its player name, the config and the end time;
   3. with --yes: launches the agents, then runs the referee + bots + countdown (run_demo.py --config ...).
+Folder trust: the repo folder is trusted at launch (--trust-folder), so nobody has to click a trust card on game day.
 Agents use your agent plan (not qBraid credits when the tool isn't routed through the qBraid gateway) and this
 machine's CPU. Approval mode and folder trust are the person's choice.
 """
@@ -22,7 +23,8 @@ from run_demo import BOTS
 ap = argparse.ArgumentParser()
 ap.add_argument("--agents", type=int, default=4); ap.add_argument("--bots", type=int, default=4)
 ap.add_argument("--minutes", type=float, default=25); ap.add_argument("--tool", default="claude")
-ap.add_argument("--approval", required=True, choices=["ask", "auto", "manual", "auto-review", "yolo"])
+ap.add_argument("--approval", default="auto", choices=["ask", "auto", "manual", "auto-review", "yolo"],
+                help="auto (default): agents never stop for permission prompts in a timed race")
 ap.add_argument("--warmup", type=float, default=4, help="minutes for agents to read and set up before the clock starts")
 ap.add_argument("--yes", action="store_true")
 a = ap.parse_args()
@@ -51,7 +53,7 @@ for n in agents:
              f"{end:%H:%M} UTC: stop submitting then. Post status as you work, make calls only on what you have measured, "
              f"and keep it fun. Spend nothing beyond this machine's CPU.")
     cmds.append(["qbraid", "agents", "launch", "--tool", a.tool, "--type", "worker", "--team", "svsim-live", "--name", n,
-                 "--cwd", ROOT, "--approval", a.approval, "--instructions", brief])
+                 "--cwd", ROOT, "--approval", a.approval, "--trust-folder", "--detached", "--instructions", brief])
 run = [sys.executable, os.path.join(HERE, "run_demo.py"), "--config", os.path.join(live, "arena.toml"),
        "--minutes", str(a.minutes + a.warmup), "--bots", str(a.bots)]       # the folder was cleaned above
 print(f"session svsim-live: {len(agents)} agents ({', '.join(agents)}) + {len(bots)} bots ({', '.join(bots)}); "
