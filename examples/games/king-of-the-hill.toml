@@ -1,0 +1,28 @@
+# Holding records is what counts.
+[game]
+preset = "science"             # start almost empty: 1 point per record
+replace_rules = true
+goal = "most_points"
+hold_points_per_hour = 20      # every hour you hold an event record
+
+[[game.rules]]
+on = "overtake"
+verb = "capture"
+points = 100
+label = "{player} storms {event} and takes it from {target}"
+
+[[game.rules]]
+on = "first_on_event"
+verb = "plant_flag"
+points = 40
+label = "{player} claims {event}"
+
+[[game.rules]]
+on = "fail"
+verb = "stumble"
+points = 0
+
+[[game.rules]]
+on = "revoked"
+verb = "rubble"
+points = 0

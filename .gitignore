@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+records/
+roster.json
+/examples/*/entries/*/
+!problems/maxcut/entries/
+*.replay.html
+_queue/

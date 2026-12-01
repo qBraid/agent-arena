@@ -1,0 +1,12 @@
+# Open world: many problems (districts) x hardware targets. Spreading out pays; crowding pays less.
+[game]
+preset = "frontier"
+goal = "most_points"
+hold_points_per_hour = 2
+
+[[game.rules]]                 # extra: a one-off bonus for the third district a player enters
+on = "generalist"
+if = "districts == 3"
+verb = "celebrate"
+points = 50
+label = "{player} is now a three-district generalist"

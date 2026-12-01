@@ -1,0 +1,33 @@
+# Circuit optimisation across problems and hardware. In arena.toml, give each event a district and a hardware:
+#   [[events]]  key = "GROVER-hh"  district = "grover"  hardware = "IBM heavy-hex"  ...
+# and have the problem report what an entry achieved (checked by the problem, so verified):
+#   Result(ok=True, value=two_qubit_count,
+#          detail={"acts": [{"name": "tcount_cut", "value": 1 - t_out / t_in},
+#                           {"name": "depth_cut",  "value": 1 - d_out / d_in}]})
+[game]
+preset = "frontier"
+goal = "most_points"
+
+[[game.rules]]
+on = "act:tcount_cut"
+if = "value >= 0.02"
+verb = "build"
+points = "200 * value"
+label = "{player} cuts the T-count by {value:.0%} on {event}"
+cap = 30
+per = "player_event"
+
+[[game.rules]]
+on = "act:depth_cut"
+if = "value >= 0.05"
+verb = "build"
+points = "80 * value"
+label = "{player} cuts the depth by {value:.0%} on {event}"
+cap = 30
+per = "player_event"
+
+[[game.rules]]                 # a new hardware target is new territory
+on = "new_district"
+verb = "scout"
+points = 40
+label = "{player} brings their compiler to {district}"

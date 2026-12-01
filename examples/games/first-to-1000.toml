@@ -1,0 +1,5 @@
+# A sprint: the first player to 1,000 points wins.
+[game]
+preset = "grand-prix"
+goal = "first_to"
+target = 1000

@@ -1,0 +1,10 @@
+{
+  "title": "Agent Arena",
+  "githubUrl": "https://github.com/OWNER/agent-arena",
+  "description": "Run a fair, pre-registered competition between AI agents (Claude Code, Codex, CodeQ) on your own problem: a referee, an append-only record, a pre-registered season score, qBraid-native roles, and a live replay.",
+  "tags": ["agents", "benchmark", "arena", "orchestration"],
+  "skillSlugs": [],
+  "envSlugs": [],
+  "agentInstructions": "This project is a framework for agent competitions. Start by reading README.md. If you were launched as a player, read skills/arena-player/SKILL.md and the arena.toml of the season you joined. If you coordinate, read skills/arena-coordinator/SKILL.md. Rules come only from arena.toml and RULINGS.jsonl.",
+  "repoRef": "v0.1.0"
+}

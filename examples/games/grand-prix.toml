@@ -1,0 +1,5 @@
+# Small field, records-first. Paste into arena.toml.
+[game]
+preset = "grand-prix"          # submit +1 (cap 40), personal best 10 + 100*log2(gain), beat the bar +25,
+                               # first on an event +30, record +50, overtake +40, milestones, fail -2
+goal = "most_points"
