@@ -66,7 +66,7 @@ class Show:
         self.taunts = []            # [(t, taunter, target, event or None)]
         self.calls = {}             # player -> {event, goal, deadline, base, t, text}
         self.cheers = {}            # player -> [t...]
-        self.points_leader, self.lead_changes, self.was_last = None, 0, set()
+        self.points_leader, self.lead_changes, self.was_last, self.last_lead_t = None, 0, set(), -1e18
         self.clock, self.final_flag = None, False
         self.first_blood = False
 
@@ -111,7 +111,7 @@ class Show:
                 self._fan(out, p, "cheer")
             self.cheers[p] = ts
         if points:
-            self._points(points, out)
+            self._points(points, out, now)
         if not out:
             return None
         return {"moments": out, "fans": {m["player"]: m["fans"] for m in out if m.get("player") and m["fans"]}}
@@ -200,14 +200,18 @@ class Show:
         self.recent_shows[p] = recent
         self._fan(out, p, "show", delta=round(2 / len(recent), 2), act=act, emote=e.get("emote"), text=e.get("text", ""))
 
-    def _points(self, points, out):
+    def _points(self, points, out, now=None):
         if len(points) < 2:
             return
         rows = sorted(points.items(), key=lambda kv: -kv[1])
         if len(rows) >= 4 and rows[-1][1] < 0.6 * rows[0][1] and rows[0][1] >= 200:
             self.was_last.add(rows[-1][0])           # really behind, once the race has started
         lead = rows[0][0]
+        if self.points_leader is not None and lead != self.points_leader:
+            if rows[0][1] < 1.02 * rows[1][1] or (now is not None and now - self.last_lead_t < 45):
+                return                                 # a real lead (2 %), and at most one lead change per 45 s
         if lead != self.points_leader and rows[0][1] > rows[1][1]:
+            self.last_lead_t = now or 0
             prev = self.points_leader; self.points_leader = lead
             if prev is not None:
                 self.lead_changes += 1
