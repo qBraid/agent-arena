@@ -9,6 +9,9 @@ What it does:
   2. prints `qbraid agents launch` for each agent (worker, team svsim-live), with a short brief pointing at
      PLAYER_BRIEF.md, its player name, the config and the end time;
   3. with --yes: launches the agents, then runs the referee + bots + countdown (run_demo.py --config ...).
+Run it in the foreground of a person's or agent's session: qBraid launches agents only at the launcher's own
+permission mode or safer, and a detached process (setsid/nohup) has no session, so it counts as "ask" and an
+--approval auto launch is refused.
 Folder trust: the repo folder is trusted at launch (--trust-folder), so nobody has to click a trust card on game day.
 Agents use your agent plan (not qBraid credits when the tool isn't routed through the qBraid gateway) and this
 machine's CPU. Approval mode and folder trust are the person's choice.
