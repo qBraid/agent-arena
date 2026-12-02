@@ -144,6 +144,24 @@ def cmd_say(a):
     print(f"[{a.player}] {text}")
 
 
+def cmd_kit(a):
+    """Copy the bundled kit (examples, problems, replays, skills, templates, tests, README) into a working folder.
+    Installed from the wheel or a qBraid environment, the package carries them in arena/_kit; from a git checkout,
+    the checkout itself is the kit."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = os.path.join(here, "_kit")
+    if not os.path.isdir(src):
+        raise SystemExit("no bundled kit here: you are in a git checkout already (the repo root is the kit)")
+    dst = os.path.abspath(os.path.expanduser(a.to))
+    if os.path.exists(dst) and os.listdir(dst) and not a.force:
+        raise SystemExit(f"{dst} is not empty (use --force to copy over it)")
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+    print(f"kit copied to {dst}. Try:\n  cd {dst}\n  python examples/svsim-demo/run_demo.py --fresh --minutes 10 &\n"
+          f"  python -m arena --config examples/svsim-demo/arena.toml live --port 8765            # Agent Town\n"
+          f"  python -m arena --config examples/svsim-demo/arena.toml live --view raid --port 8766  # Boss Raid\n"
+          f"  open docs/svsim_boss_raid.html in a browser for the agents race replay")
+
+
 def cmd_status(a):
     """Showtime: what you are doing right now (think, code, test, profile, debug, rest). Shown on your character."""
     from . import events as EV
@@ -288,6 +306,8 @@ def main(argv=None):
     s = sub.add_parser("act", help="player: report a domain action by hand (unverified)")
     s.add_argument("--player", required=True); s.add_argument("--event"); s.add_argument("--name", required=True)
     s.add_argument("--value", type=float); s.set_defaults(f=cmd_act)
+    s = sub.add_parser("kit", help="copy the bundled examples, problems, replays and skills into a working folder")
+    s.add_argument("--to", default="agent-arena"); s.add_argument("--force", action="store_true"); s.set_defaults(f=cmd_kit)
     s = sub.add_parser("status", help="player (Showtime): what you are doing now: think, code, test, profile, debug, rest")
     s.add_argument("--player", required=True); s.add_argument("phase"); s.add_argument("text", nargs="*"); s.set_defaults(f=cmd_status)
     s = sub.add_parser("show", help="player (Showtime): emote / taunt / call / hype for the crowd; earns fans, never points")

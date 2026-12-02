@@ -8,3 +8,4 @@ roster.json
 _queue/
 /examples/svsim-live/
 /examples/svsim-demo/events.jsonl
+/dist/
